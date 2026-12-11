@@ -1,0 +1,567 @@
+================================================================================
+  LANGCHAIN + PYTHON SETUP FROM SCRATCH (LATEST GUIDE)
+  Last updated for LangChain docs style: Python 3.11+, provider packages
+================================================================================
+
+This file walks you from an EMPTY folder to a working LangChain project
+(OpenAI, Hugging Face, Anthropic, Gemini, dotenv, venv) — the same kind of
+setup used in this "LangChain Models" workspace.
+
+
+--------------------------------------------------------------------------------
+1. WHAT YOU ARE BUILDING
+--------------------------------------------------------------------------------
+
+Mental model of the stack:
+
+  Your Python script
+      |
+      v
+  langchain / langchain-core     <-- framework (prompts, messages, chains, agents)
+      |
+      v
+  langchain-openai               <-- provider adapter (one package per provider)
+  langchain-huggingface
+  langchain-anthropic
+  langchain-google-genai
+      |
+      v
+  Provider API (OpenAI, Hugging Face Inference, Anthropic, Google, ...)
+
+Important modern rule:
+  - Install "langchain" once (core framework).
+  - Install a SEPARATE package for each model provider you use.
+  - Do NOT expect every provider to live inside the single "langchain" package.
+
+
+--------------------------------------------------------------------------------
+2. PREREQUISITES
+--------------------------------------------------------------------------------
+
+2.1 Python version
+  - Official LangChain requirement: Python 3.11 or newer.
+  - Check your version:
+
+      python3 --version
+
+  - If Python is missing or too old, install a newer version from python.org
+    or via Homebrew (macOS):
+
+      brew install python@3.12
+
+2.2 IDE
+  - Cursor / VS Code with the Python extension.
+  - You will later select the virtual environment as the interpreter.
+
+2.3 API keys (create accounts as needed)
+  - OpenAI:        https://platform.openai.com/api-keys
+  - Hugging Face:  https://huggingface.co/settings/tokens
+  - Anthropic:     https://console.anthropic.com/
+  - Google Gemini: https://aistudio.google.com/apikey
+
+  Keep keys secret. Never paste them into code or commit them to git.
+
+
+--------------------------------------------------------------------------------
+3. CREATE THE PROJECT FOLDER
+--------------------------------------------------------------------------------
+
+From a terminal:
+
+    mkdir langchain-practice
+    cd langchain-practice
+
+Or create an empty folder in Finder / Explorer and open it in Cursor:
+
+    File -> Open Folder -> select your empty project folder
+
+Optional learning layout (similar to this repo):
+
+    langchain-practice/
+    ├── .venv/                  (virtual environment — created later)
+    ├── .env                    (API keys — never commit)
+    ├── .gitignore
+    ├── requirements.txt
+    ├── 1_llms/
+    ├── 2_chat_models/
+    ├── 3_embeddings/
+    └── setup_langchain.txt     (this guide)
+
+
+--------------------------------------------------------------------------------
+4. CREATE AND ACTIVATE A VIRTUAL ENVIRONMENT
+--------------------------------------------------------------------------------
+
+Why a venv?
+  - Isolates project packages from system Python.
+  - Avoids version conflicts between projects.
+  - Makes the project reproducible with requirements.txt.
+
+4.1 Create the venv
+
+    python3 -m venv .venv
+
+  Notes:
+  - ".venv" is the common modern name.
+  - This repo historically used "lang_env" — same idea, different folder name.
+  - Prefer ".venv" for new projects.
+
+4.2 Activate the venv
+
+  macOS / Linux:
+
+    source .venv/bin/activate
+
+  Windows (Command Prompt):
+
+    .venv\Scripts\activate.bat
+
+  Windows (PowerShell):
+
+    .venv\Scripts\Activate.ps1
+
+  After activation, your prompt usually shows:
+
+    (.venv) your-user@machine langchain-practice %
+
+4.3 Deactivate (when you are done for the day)
+
+    deactivate
+
+4.4 Point Cursor / VS Code at the venv
+
+  1. Open the Command Palette: Cmd+Shift+P (macOS) or Ctrl+Shift+P (Windows)
+  2. Run: "Python: Select Interpreter"
+  3. Choose the interpreter inside .venv, e.g.:
+
+       ./.venv/bin/python
+
+  If the wrong interpreter is selected, imports may fail even after a successful
+  pip install.
+
+
+--------------------------------------------------------------------------------
+5. UPGRADE PIP (RECOMMENDED)
+--------------------------------------------------------------------------------
+
+With the venv active:
+
+    python -m pip install -U pip
+
+Optional: check pip version
+
+    pip --version
+
+
+--------------------------------------------------------------------------------
+6. INSTALL LANGCHAIN AND DEPENDENCIES
+--------------------------------------------------------------------------------
+
+There are two common package managers. Both are valid with current docs.
+
+================================================================================
+OPTION A — pip + venv  (classic, matches this project)
+================================================================================
+
+6A.1 Minimal core install
+
+    pip install -U langchain python-dotenv
+
+  What this gives you:
+  - langchain          : main framework package
+  - langchain-core     : usually pulled in as a dependency
+  - python-dotenv      : load secrets from a .env file
+
+6A.2 Install provider packages as needed
+
+  OpenAI:
+
+    pip install -U langchain-openai
+
+  Hugging Face (remote Inference API / Inference Providers):
+
+    pip install -U langchain-huggingface huggingface-hub
+
+  Hugging Face local pipelines (downloads models to your machine):
+
+    pip install -U transformers
+    # optionally later: accelerate, bitsandbytes (for GPU / quantization)
+
+  Anthropic (Claude):
+
+    pip install -U langchain-anthropic
+
+  Google Gemini:
+
+    pip install -U langchain-google-genai
+
+6A.3 Install everything this learning repo typically needs (one shot)
+
+    pip install -U \
+      langchain \
+      langchain-core \
+      langchain-openai \
+      openai \
+      langchain-anthropic \
+      langchain-google-genai \
+      google-generativeai \
+      langchain-huggingface \
+      transformers \
+      huggingface-hub \
+      python-dotenv \
+      numpy \
+      scikit-learn
+
+6A.4 Freeze exact versions into requirements.txt
+
+    pip freeze > requirements.txt
+
+  Later, recreate the same environment on another machine:
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt
+
+================================================================================
+OPTION B — uv  (what LangChain docs increasingly recommend)
+================================================================================
+
+uv is a fast modern Python package/project tool:
+  https://docs.astral.sh/uv/
+
+Install uv (once on your machine), then inside the project:
+
+    uv init
+    uv python pin 3.11
+    uv add langchain python-dotenv
+    uv add langchain-openai
+    uv add langchain-huggingface huggingface-hub
+
+Run scripts with:
+
+    uv run python your_script.py
+
+Either Option A or Option B is fine. Stick to one style per project.
+
+
+--------------------------------------------------------------------------------
+7. CONFIGURE API KEYS (.env)
+--------------------------------------------------------------------------------
+
+7.1 Create a file named exactly:
+
+    .env
+
+  Place it in the PROJECT ROOT (same folder as requirements.txt), not inside
+  a subfolder like 2_chat_models/.
+
+7.2 Put keys in .env (example — replace with YOUR real keys)
+
+    OPENAI_API_KEY=sk-your-openai-key-here
+    HUGGINGFACEHUB_API_TOKEN=hf_your-huggingface-token-here
+    ANTHROPIC_API_KEY=sk-ant-your-anthropic-key-here
+    GOOGLE_API_KEY=your-google-gemini-key-here
+
+7.3 Correct environment variable names (IMPORTANT)
+
+  Provider              Env var LangChain / docs expect
+  --------------------  --------------------------------
+  OpenAI                OPENAI_API_KEY
+  Hugging Face          HUGGINGFACEHUB_API_TOKEN
+                        (also accepted by hub client: HF_TOKEN)
+  Anthropic             ANTHROPIC_API_KEY
+  Google Gemini         GOOGLE_API_KEY
+
+  Common mistake:
+    HUGGINGFACEHUB_ACCESS_TOKEN  <-- often used in tutorials, but
+    langchain-huggingface primarily looks for HUGGINGFACEHUB_API_TOKEN / HF_TOKEN.
+
+  Recommendation: use HUGGINGFACEHUB_API_TOKEN in .env.
+
+7.4 Load .env in Python
+
+    from dotenv import load_dotenv
+    load_dotenv()
+
+  Call load_dotenv() BEFORE creating any model client.
+  load_dotenv() reads .env and injects values into process environment variables.
+  Most LangChain integrations then pick them up automatically.
+
+
+--------------------------------------------------------------------------------
+8. PROTECT SECRETS WITH .gitignore
+--------------------------------------------------------------------------------
+
+Create a file named:
+
+    .gitignore
+
+Suggested contents:
+
+    # Virtual environments
+    .venv/
+    lang_env/
+    venv/
+    env/
+
+    # Secrets
+    .env
+
+    # Python junk
+    __pycache__/
+    *.py[cod]
+    *.egg-info/
+    .pytest_cache/
+    .mypy_cache/
+
+    # OS / IDE
+    .DS_Store
+    .idea/
+    .vscode/
+
+If you ever accidentally commit a key:
+  1. Revoke / rotate the key immediately on the provider dashboard.
+  2. Remove it from git history if the repo was pushed.
+  3. Put a fresh key only in .env.
+
+
+--------------------------------------------------------------------------------
+9. VERIFY THE INSTALL
+--------------------------------------------------------------------------------
+
+With the venv active, run:
+
+    python -c "import langchain; print('langchain OK')"
+    python -c "import langchain_openai; print('openai integration OK')"
+    python -c "import langchain_huggingface; print('huggingface integration OK')"
+    python -c "from dotenv import load_dotenv; print('dotenv OK')"
+
+If any import fails:
+  - Confirm (.venv) is active.
+  - Confirm Cursor interpreter points to .venv.
+  - Re-run the matching pip install command.
+
+
+--------------------------------------------------------------------------------
+10. FIRST WORKING SCRIPTS (SMOKE TESTS)
+--------------------------------------------------------------------------------
+
+10.1 OpenAI Chat Model
+----------------------
+Create: 2_chat_models/chat_openai_demo.py
+
+    from dotenv import load_dotenv
+    from langchain_openai import ChatOpenAI
+
+    load_dotenv()
+
+    # ChatOpenAI reads OPENAI_API_KEY from the environment by default
+    model = ChatOpenAI(
+        model="gpt-4o-mini",
+        temperature=0,
+    )
+
+    response = model.invoke("What is the capital of France?")
+    print(response)
+    print("---")
+    print(response.content)
+
+
+10.2 Hugging Face Chat Model (remote API / Inference Providers)
+---------------------------------------------------------------
+Create: 2_chat_models/chat_hf_api_demo.py
+
+    from dotenv import load_dotenv
+    from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
+
+    load_dotenv()
+
+    # Prefer repo_id for Hub model IDs (serverless / Inference Providers).
+    # Do NOT pass api_key=...  — that is NOT a valid HuggingFaceEndpoint arg.
+    # Auth comes from HUGGINGFACEHUB_API_TOKEN / HF_TOKEN in the environment,
+    # or from huggingfacehub_api_token=... if you must pass it explicitly.
+    llm = HuggingFaceEndpoint(
+        repo_id="meta-llama/Llama-3.1-8B-Instruct",
+        task="text-generation",
+        max_new_tokens=256,
+        # provider="auto",   # optional: let HF pick a provider
+    )
+
+    chat = ChatHuggingFace(llm=llm)
+    response = chat.invoke("What is the capital of France?")
+    print(response.content)
+
+
+  HuggingFaceEndpoint identity params — pick ONE of:
+    - repo_id="org/model-name"     # Hub model id (most common in tutorials)
+    - model="org/model-name"       # also works; don't combine with repo_id
+    - endpoint_url="https://..."   # your dedicated Inference Endpoint URL
+
+  ChatHuggingFace:
+    - wraps the underlying LLM
+    - applies the model's chat template
+    - exposes a chat-style .invoke() API
+
+
+10.3 Hugging Face local pipeline (optional, heavier)
+----------------------------------------------------
+Needs transformers + enough disk/RAM. Downloads the model locally.
+
+    from langchain_huggingface import HuggingFacePipeline, ChatHuggingFace
+
+    llm = HuggingFacePipeline.from_model_id(
+        model_id="HuggingFaceH4/zephyr-7b-beta",
+        task="text-generation",
+        pipeline_kwargs=dict(
+            max_new_tokens=256,
+            do_sample=False,
+        ),
+    )
+
+    chat = ChatHuggingFace(llm=llm)
+    print(chat.invoke("What is the capital of France?").content)
+
+
+10.4 Shortcut constructor
+-------------------------
+    from langchain_huggingface import ChatHuggingFace
+
+    chat = ChatHuggingFace.from_model_id(
+        model_id="meta-llama/Llama-3.1-8B-Instruct",
+        task="text-generation",
+        backend="endpoint",   # or "pipeline" for local
+    )
+
+
+10.5 How to run a script
+------------------------
+Always with the venv active:
+
+    python 2_chat_models/chat_openai_demo.py
+
+Or from Cursor: open the file and use "Run Python File".
+
+
+--------------------------------------------------------------------------------
+11. OPTIONAL: LANGSMITH (TRACING / DEBUGGING)
+--------------------------------------------------------------------------------
+
+LangSmith helps you inspect LLM calls, prompts, latency, and failures.
+
+  1. Create an account at https://smith.langchain.com/
+  2. Create an API key.
+  3. Add to .env:
+
+        LANGSMITH_TRACING=true
+        LANGSMITH_API_KEY=your-langsmith-key
+        LANGSMITH_PROJECT=langchain-practice
+
+  Exact env var names can evolve; check current LangSmith quickstart docs.
+  Tracing is optional for learning basic ChatModels.
+
+
+--------------------------------------------------------------------------------
+12. DAY-TO-DAY WORKFLOW CHEATSHEET
+--------------------------------------------------------------------------------
+
+Every time you work on this project:
+
+  1. cd into the project folder
+  2. source .venv/bin/activate
+  3. Confirm IDE interpreter = .venv
+  4. Write / edit scripts
+  5. Run with: python path/to/script.py
+  6. deactivate when finished (optional)
+
+Install a new package later:
+
+    pip install -U some-package
+    pip freeze > requirements.txt
+
+
+--------------------------------------------------------------------------------
+13. COMMON ERRORS AND FIXES
+--------------------------------------------------------------------------------
+
+ERROR: ModuleNotFoundError: No module named 'langchain_huggingface'
+FIX:
+  - Activate venv
+  - pip install -U langchain-huggingface
+  - Ensure IDE uses the same venv interpreter
+
+ERROR: WARNING! api_key is not default parameter... transferred to model_kwargs
+       TypeError: ... unexpected keyword argument 'api_key'
+FIX:
+  - Do not pass api_key= into HuggingFaceEndpoint
+  - Use env var HUGGINGFACEHUB_API_TOKEN, or pass huggingfacehub_api_token=
+
+ERROR: Authentication / 401 from Hugging Face or OpenAI
+FIX:
+  - Check .env is in project root
+  - Check load_dotenv() is called
+  - Check env var NAMES are correct
+  - Confirm the key is valid and has access to the model
+
+ERROR: Package installed but import still fails in IDE
+FIX:
+  - Wrong interpreter selected
+  - Cmd+Shift+P -> Python: Select Interpreter -> choose .venv
+
+ERROR: Model gated on Hugging Face (access denied)
+FIX:
+  - Open the model page on huggingface.co
+  - Accept the license / request access
+  - Use a token that belongs to an account with access
+
+
+--------------------------------------------------------------------------------
+14. SUGGESTED LEARNING PATH AFTER SETUP
+--------------------------------------------------------------------------------
+
+  1. LLMs (raw text completion)           — understand invoke basics
+  2. ChatModels                           — ChatOpenAI, ChatHuggingFace
+  3. Prompt templates / messages          — SystemMessage, HumanMessage
+  4. Output parsers                       — structure model output
+  5. Embeddings                           — text -> vectors
+  6. Vector stores + RAG                  — retrieve then generate
+  7. Tools + Agents                       — models that call functions
+  8. LangGraph (optional next step)       — durable multi-step agents
+
+Official docs:
+  - Install:     https://docs.langchain.com/oss/python/langchain/install
+  - Quickstart:  https://docs.langchain.com/oss/python/langchain/quickstart
+  - Integrations:https://docs.langchain.com/oss/python/integrations/providers/overview
+  - HF Chat:     https://docs.langchain.com/oss/python/integrations/chat/huggingface
+
+
+--------------------------------------------------------------------------------
+15. QUICK START SUMMARY (COPY/PASTE)
+--------------------------------------------------------------------------------
+
+    # 1) create project
+    mkdir langchain-practice && cd langchain-practice
+
+    # 2) create + activate venv
+    python3 -m venv .venv
+    source .venv/bin/activate          # Windows: .venv\Scripts\activate
+
+    # 3) install packages
+    pip install -U pip
+    pip install -U langchain python-dotenv langchain-openai langchain-huggingface huggingface-hub
+    pip freeze > requirements.txt
+
+    # 4) create .env with keys
+    # OPENAI_API_KEY=...
+    # HUGGINGFACEHUB_API_TOKEN=...
+
+    # 5) create .gitignore containing: .venv/  .env  __pycache__/
+
+    # 6) select .venv interpreter in Cursor
+
+    # 7) write a tiny smoke-test script and run:
+    python your_script.py
+
+
+================================================================================
+END OF SETUP GUIDE
+================================================================================
